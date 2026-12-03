@@ -35,6 +35,8 @@ jobs:
             exit 1
           fi
           printf '\norg.gradle.vfs.watch=false\n' >> android/gradle.properties
+          grep -E 'com.android.application|org.jetbrains.kotlin.android' android/settings.gradle.kts | while IFS= read -r line; do printf '::notice title=Generated Android plugin versions::%s\n' "$line"; done
+          grep 'distributionUrl=' android/gradle/wrapper/gradle-wrapper.properties | while IFS= read -r line; do printf '::notice title=Generated Gradle version::%s\n' "$line"; done
       - name: Install Flutter dependencies
         working-directory: apps/flutter_app
         run: flutter pub get
@@ -73,6 +75,7 @@ jobs:
         env:
           BACKEND_URL: ${{ vars.BACKEND_URL }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          LINT_PRINT_STACKTRACE: 'true'
         run: |
           API_BASE_URL="${BACKEND_URL%/}/api"
           if [ "$API_BASE_URL" = "/api" ]; then API_BASE_URL="/api"; fi
