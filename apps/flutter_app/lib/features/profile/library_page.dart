@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/animeku_app.dart';
+import '../../core/liquid_glass.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key, required this.favorites});
@@ -67,13 +67,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                   height: 72,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: image.isEmpty
-                        ? const ColoredBox(color: Color(0xff181824), child: Icon(Icons.movie_outlined))
-                        : CachedNetworkImage(
-                            imageUrl: image,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) => const Icon(Icons.broken_image_outlined),
-                          ),
+                    child: AnimePoster(imageUrl: image),
                   ),
                 ),
                 title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),

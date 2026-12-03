@@ -29,5 +29,17 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/animeku-icon.png
+    - assets/branding/animeku-logo.png
+    - assets/branding/animeku-banner.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/branding/animeku-icon.png
+  adaptive_icon_background: '#090914'
+  adaptive_icon_foreground: assets/branding/animeku-icon.png

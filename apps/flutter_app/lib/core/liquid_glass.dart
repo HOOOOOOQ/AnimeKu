@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A reusable translucent surface for Animeku's Liquid Glass visual system.
@@ -46,6 +47,55 @@ class LiquidGlass extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Cached poster with a colorful fallback and an explicit retry action.
+class AnimePoster extends StatefulWidget {
+  const AnimePoster({super.key, required this.imageUrl, this.fit = BoxFit.cover});
+
+  final String imageUrl;
+  final BoxFit fit;
+
+  @override
+  State<AnimePoster> createState() => _AnimePosterState();
+}
+
+class _AnimePosterState extends State<AnimePoster> {
+  int _retry = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final uri = Uri.tryParse(widget.imageUrl.trim());
+    if (uri == null || !uri.isAbsolute || !const {'http', 'https'}.contains(uri.scheme)) {
+      return const MangaPosterPlaceholder(icon: Icons.movie_outlined);
+    }
+    return CachedNetworkImage(
+      key: ValueKey('${uri.toString()}-$_retry'),
+      imageUrl: uri.toString(),
+      fit: widget.fit,
+      placeholder: (_, __) => const MangaPosterPlaceholder(icon: Icons.image_outlined),
+      errorWidget: (_, __, ___) => Stack(
+        fit: StackFit.expand,
+        children: [
+          const MangaPosterPlaceholder(icon: Icons.broken_image_outlined),
+          Center(
+            child: Tooltip(
+              message: 'Retry poster image',
+              child: Material(
+                color: const Color(0xcc100c20),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  onPressed: () => setState(() => _retry++),
+                  icon: const Icon(Icons.refresh_rounded),
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Colorful fail-safe artwork so missing catalog images never become blank or white.

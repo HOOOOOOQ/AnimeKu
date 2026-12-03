@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="energy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38BDF8"/><stop offset=".48" stop-color="#8B5CF6"/><stop offset="1" stop-color="#F472B6"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".88"/><stop offset="1" stop-color="#fff" stop-opacity=".32"/></linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="15" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g transform="translate(0 8)" filter="url(#glow)">
+    <path d="M250 604 512 164 774 604" fill="none" stroke="url(#energy)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M357 472h195l176 132M551 472l177-177" fill="none" stroke="url(#glass)" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m525 309-58 119h72l-40 92 119-143h-78l48-68z" fill="#fff" fill-opacity=".95"/>
+    <circle cx="512" cy="435" r="204" fill="none" stroke="url(#energy)" stroke-opacity=".18" stroke-width="4"/>
+    <path d="m792 205 12 31 31 12-31 12-12 31-12-31-31-12 31-12z" fill="#FDE68A"/>
+  </g>
+  <text x="512" y="790" text-anchor="middle" fill="#fff" font-family="DejaVu Sans" font-size="112" font-weight="800" letter-spacing="-5">Anime<tspan fill="#C084FC">Ku</tspan></text>
+  <text x="512" y="865" text-anchor="middle" fill="#D8D1EA" font-family="DejaVu Sans" font-size="32" font-weight="600" letter-spacing="8">YOUR ANIME UNIVERSE</text>
+</svg>

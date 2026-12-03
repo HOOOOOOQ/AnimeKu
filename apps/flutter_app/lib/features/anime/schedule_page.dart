@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/animeku_app.dart';
+import '../../core/liquid_glass.dart';
 import '../../models/anime.dart';
 
 class SchedulePage extends ConsumerStatefulWidget {
@@ -37,7 +38,26 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Could not load schedule: ${snapshot.error}'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off_rounded, size: 42),
+                    const SizedBox(height: 12),
+                    const Text('Could not load the release schedule.', textAlign: TextAlign.center),
+                    const SizedBox(height: 8),
+                    Text('${snapshot.error}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60)),
+                    TextButton.icon(
+                      onPressed: () => setState(() => _future = ref.read(animeApiProvider).schedule()),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
           final groups = _groups(snapshot.data ?? {});
           if (groups.isEmpty) {
@@ -58,16 +78,10 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                       leading: SizedBox(
                         width: 46,
                         height: 60,
-                        child: anime.image.isEmpty
-                            ? const Icon(Icons.movie_outlined)
-                            : ClipRRect(
-                                borderRadius: BorderRadius.circular(7),
-                                child: Image.network(
-                                  anime.image,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
-                                ),
-                              ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(7),
+                          child: AnimePoster(imageUrl: anime.image),
+                        ),
                       ),
                       title: Text(anime.title),
                       subtitle: Text(anime.latestEpisode.isEmpty ? anime.type : anime.latestEpisode),

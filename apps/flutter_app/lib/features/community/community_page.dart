@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../../core/animeku_app.dart';
+import '../../services/api_config.dart';
 import '../profile/profile_page.dart';
 
 class CommunityPage extends ConsumerStatefulWidget { const CommunityPage({super.key}); @override ConsumerState<CommunityPage> createState() => _CommunityPageState(); }
@@ -26,9 +27,7 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
       _myId = '${profile['_id'] ?? ''}';
       _blocked.addAll(rawBlocks.map((item) { final blocked = item['blockedUserId']; return '${blocked is Map ? blocked['_id'] : blocked}'; }));
       await _loadMessages();
-      final configured = const String.fromEnvironment('API_BASE_URL', defaultValue: '/api');
-      final parsed = Uri.tryParse(configured);
-      final origin = parsed != null && parsed.hasScheme ? '${parsed.scheme}://${parsed.authority}' : Uri.base.origin;
+      final origin = ApiConfig.backendSocketOrigin.toString();
       final socket = io.io(origin, io.OptionBuilder().setTransports(['websocket']).setAuth({'token': token}).disableAutoConnect().build());
       _socket = socket;
       socket.onConnect((_) { socket.emit('conversation:join', _conversationId); if (mounted) setState(() { _connected = true; _error = null; }); });
