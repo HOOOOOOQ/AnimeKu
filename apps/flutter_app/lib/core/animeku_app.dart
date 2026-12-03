@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../features/anime/anime_pages.dart';
 import '../features/anime/schedule_page.dart';
 import '../features/player/player_page.dart';
@@ -66,7 +65,6 @@ class AnimekuApp extends ConsumerWidget {
       colorScheme: scheme,
       scaffoldBackgroundColor: Colors.transparent,
       canvasColor: ink,
-      textTheme: GoogleFonts.manropeTextTheme(baseTheme.textTheme),
       splashColor: violet.withValues(alpha: .12),
       highlightColor: Colors.white.withValues(alpha: .035),
       dividerColor: Colors.white.withValues(alpha: .09),
