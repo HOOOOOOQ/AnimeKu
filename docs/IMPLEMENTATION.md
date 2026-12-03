@@ -1,6 +1,6 @@
 # Implementation status and feature boundaries
 
-This repository is an active implementation, not a verified production launch. Features below are backed by code, but Flutter/Dart is not installed in the current environment, so the Flutter tree has not been compiled or analyzed. Provider services also need real configuration and integration testing.
+This repository is an active implementation, not a verified production launch. Features below are backed by code. Flutter validation and generated build outputs are verified in GitHub Actions for commit `c3afd72538e81463e8384cc93cf5426f95009842`; Flutter/Dart are not installed in this environment for local runs. Provider services still need real configuration and integration testing.
 
 ## Implemented in the repository
 

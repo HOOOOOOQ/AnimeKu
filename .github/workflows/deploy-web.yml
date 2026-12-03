@@ -13,10 +13,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    name: Analyze, test, and build Flutter Web
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -27,19 +27,41 @@ jobs:
           mkdir -p "$RUNNER_TEMP/animeku-web"
           flutter create --platforms=web --org id.my --project-name animeku "$RUNNER_TEMP/animeku-web"
           cp -R "$RUNNER_TEMP/animeku-web/web" .
-      - name: Validate public client configuration
-        env:
-          BACKEND_URL: ${{ vars.BACKEND_URL }}
-          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
-        run: |
-          test -n "$BACKEND_URL" || (echo 'Configure the repository Actions variable BACKEND_URL (public HTTPS API origin).' && exit 1)
-          test -n "$GOOGLE_WEB_CLIENT_ID" || (echo 'Configure the public GOOGLE_WEB_CLIENT_ID Actions variable.' && exit 1)
-      - name: Install dependencies
+          cp assets/branding/animeku-icon.png web/favicon.png
+          mkdir -p web/icons
+          cp assets/branding/animeku-icon.png web/icons/animeku-icon.png
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          index = Path('web/index.html')
+          index.write_text(re.sub(r'<title>.*?</title>', '<title>AnimeKu — Your Anime Universe</title>', index.read_text(), flags=re.S))
+          manifest_path = Path('web/manifest.json')
+          manifest = json.loads(manifest_path.read_text())
+          manifest['name'] = 'AnimeKu — Your Anime Universe'
+          manifest['short_name'] = 'AnimeKu'
+          manifest['theme_color'] = '#090914'
+          manifest['background_color'] = '#090914'
+          manifest.setdefault('icons', []).append({'src': 'icons/animeku-icon.png', 'sizes': '1024x1024', 'type': 'image/png', 'purpose': 'any maskable'})
+          manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
+          PY
+      - name: Install Flutter dependencies
         working-directory: apps/flutter_app
         run: flutter pub get
       - name: Analyze
         working-directory: apps/flutter_app
-        run: flutter analyze
+        run: |
+          set +e
+          flutter analyze 2>&1 | tee "$RUNNER_TEMP/flutter-analyze.log"
+          analyze_status=${PIPESTATUS[0]}
+          if [ "$analyze_status" -ne 0 ]; then
+            echo '### Flutter analyzer output' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/flutter-analyze.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do printf '::error title=Flutter analyzer::%s\n' "$line"; done < "$RUNNER_TEMP/flutter-analyze.log"
+            exit "$analyze_status"
+          fi
       - name: Test
         working-directory: apps/flutter_app
         run: flutter test
@@ -50,18 +72,29 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           REPOSITORY_NAME: ${{ github.event.repository.name }}
         run: |
-          flutter build web --release --base-href "/${REPOSITORY_NAME}/" --dart-define=API_BASE_URL="$BACKEND_URL/api" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          BACKEND_API_BASE_URL=""
+          if [ -n "$BACKEND_URL" ]; then BACKEND_API_BASE_URL="${BACKEND_URL%/}/api"; fi
+          flutter build web --release --base-href "/${REPOSITORY_NAME}/" --dart-define="BACKEND_API_BASE_URL=$BACKEND_API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
+          test -s build/web/index.html
           cp build/web/index.html build/web/404.html
+      - name: Upload Flutter Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: animeku-flutter-web
+          path: apps/flutter_app/build/web/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/flutter_app/build/web
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BACKEND_URL != '' && vars.GOOGLE_WEB_CLIENT_ID != ''
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
     steps:
+      - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4

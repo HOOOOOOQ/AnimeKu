@@ -1,0 +1,38 @@
+name: Build AnimeKu for Cloudflare Pages
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Analyze, test, and build Flutter Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Flutter Web for Cloudflare Pages
+        working-directory: apps/flutter_app
+        env:
+          BACKEND_API_BASE_URL: ${{ vars.BACKEND_API_BASE_URL }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: bash scripts/cloudflare_pages_build.sh
+      - name: Upload Cloudflare Pages build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: animeku-cloudflare-pages
+          path: apps/flutter_app/build/web/
+          if-no-files-found: error
+          retention-days: 14

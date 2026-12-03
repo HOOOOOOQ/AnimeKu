@@ -3,10 +3,12 @@ description: Animeku streaming and community client
 publish_to: none
 version: 1.0.0+1
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.13.0 <4.0.0'
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.12.0
+  cupertino_icons: ^1.0.8
   flutter_riverpod: ^2.6.1
   go_router: ^14.8.1
   dio: ^5.7.0
@@ -27,5 +29,17 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/animeku-icon.png
+    - assets/branding/animeku-logo.png
+    - assets/branding/animeku-banner.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/branding/animeku-icon.png
+  adaptive_icon_background: '#090914'
+  adaptive_icon_foreground: assets/branding/animeku-icon.png

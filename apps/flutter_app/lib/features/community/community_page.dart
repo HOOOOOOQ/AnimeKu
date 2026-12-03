@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../../core/animeku_app.dart';
+import '../../services/api_config.dart';
 import '../profile/profile_page.dart';
 
 class CommunityPage extends ConsumerStatefulWidget { const CommunityPage({super.key}); @override ConsumerState<CommunityPage> createState() => _CommunityPageState(); }
@@ -26,9 +27,7 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
       _myId = '${profile['_id'] ?? ''}';
       _blocked.addAll(rawBlocks.map((item) { final blocked = item['blockedUserId']; return '${blocked is Map ? blocked['_id'] : blocked}'; }));
       await _loadMessages();
-      final configured = const String.fromEnvironment('API_BASE_URL', defaultValue: '/api');
-      final parsed = Uri.tryParse(configured);
-      final origin = parsed != null && parsed.hasScheme ? '${parsed.scheme}://${parsed.authority}' : Uri.base.origin;
+      final origin = ApiConfig.backendSocketOrigin.toString();
       final socket = io.io(origin, io.OptionBuilder().setTransports(['websocket']).setAuth({'token': token}).disableAutoConnect().build());
       _socket = socket;
       socket.onConnect((_) { socket.emit('conversation:join', _conversationId); if (mounted) setState(() { _connected = true; _error = null; }); });
@@ -86,7 +85,7 @@ class _CommunityDirectory extends ConsumerStatefulWidget { const _CommunityDirec
 class _CommunityDirectoryState extends ConsumerState<_CommunityDirectory> {
   final _search = TextEditingController(); Timer? _timer; String _query = '', _myId = ''; Future<List<Map<String, dynamic>>>? _membersFuture; Future<List<Map<String, dynamic>>>? _chatsFuture;
   @override void initState() { super.initState(); _chatsFuture = _loadConversations(); _membersFuture = ref.read(memberApiProvider).members(''); }
-  Future<List<Map<String, dynamic>>> _loadConversations() async { try { final profile = await ref.read(memberApiProvider).profile(); _myId = '${profile['_id'] ?? ''}'; return ref.read(memberApiProvider).conversations(); } catch (error) { debugPrint('Could not load chat directory: $error'); rethrow; } }
+  Future<List<Map<String, dynamic>>> _loadConversations() async { try { final profile = await ref.read(memberApiProvider).profile(); _myId = '${profile['_id'] ?? ''}'; return await ref.read(memberApiProvider).conversations(); } catch (error) { debugPrint('Could not load chat directory: $error'); rethrow; } }
   @override void dispose() { _search.dispose(); _timer?.cancel(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
