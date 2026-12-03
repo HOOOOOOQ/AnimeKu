@@ -12,6 +12,7 @@ import '../features/community/blocked_users_page.dart';
 import '../services/anime_api.dart';
 import '../services/auth_service.dart';
 import '../services/member_api.dart';
+import '../services/comments_api.dart';
 import '../features/profile/library_page.dart';
 import '../features/home/splash_page.dart';
 import '../features/home/onboarding_page.dart';
@@ -23,6 +24,7 @@ import 'liquid_glass.dart';
 final animeApiProvider = Provider<AnimeApi>((ref) => AnimeApi());
 final authServiceProvider = Provider<AuthService>((ref) => AuthService());
 final memberApiProvider = Provider<MemberApi>((ref) => MemberApi(ref.watch(authServiceProvider)));
+final commentsApiProvider = Provider<CommentsApi>((ref) => CommentsApi(ref.watch(authServiceProvider)));
 final routerProvider = Provider<GoRouter>((ref) => GoRouter(initialLocation: '/splash', routes: [
   GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
   GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingPage()),
