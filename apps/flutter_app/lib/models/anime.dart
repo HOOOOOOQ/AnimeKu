@@ -142,7 +142,10 @@ class AnimeSchedule {
     groups.removeWhere((_, items) => items.isEmpty);
     return AnimeSchedule(
       totalDays: _integer(data['totalDays']) ?? groups.length,
-      schedule: Map.unmodifiable(groups.map((key, value) => MapEntry(key, List.unmodifiable(value)))),
+      schedule: Map<String, List<Anime>>.unmodifiable({
+        for (final entry in groups.entries)
+          entry.key: List<Anime>.unmodifiable(entry.value),
+      }),
     );
   }
 }
