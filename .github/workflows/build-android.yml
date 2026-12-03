@@ -39,7 +39,18 @@ jobs:
         run: flutter pub get
       - name: Analyze
         working-directory: apps/flutter_app
-        run: flutter analyze
+        run: |
+          set +e
+          flutter analyze 2>&1 | tee "$RUNNER_TEMP/flutter-analyze.log"
+          analyze_status=${PIPESTATUS[0]}
+          if [ "$analyze_status" -ne 0 ]; then
+            echo '### Flutter analyzer output' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/flutter-analyze.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do printf '::error title=Flutter analyzer::%s\n' "$line"; done < "$RUNNER_TEMP/flutter-analyze.log"
+            exit "$analyze_status"
+          fi
       - name: Test
         working-directory: apps/flutter_app
         run: flutter test
