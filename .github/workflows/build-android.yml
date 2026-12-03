@@ -34,6 +34,7 @@ jobs:
             echo 'Could not find generated Android app Gradle file.' >&2
             exit 1
           fi
+          printf '\norg.gradle.vfs.watch=false\n' >> android/gradle.properties
       - name: Install Flutter dependencies
         working-directory: apps/flutter_app
         run: flutter pub get
