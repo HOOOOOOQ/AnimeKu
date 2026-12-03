@@ -1,0 +1,12 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/animeku_app.dart';
+
+class NotificationsPage extends ConsumerStatefulWidget { const NotificationsPage({super.key}); @override ConsumerState<NotificationsPage> createState() => _NotificationsPageState(); }
+class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  late Future<List<Map<String, dynamic>>> _future;
+  @override void initState() { super.initState(); _future = ref.read(memberApiProvider).notifications(); }
+  Future<void> _refresh() async { setState(() => _future = ref.read(memberApiProvider).notifications()); await _future; }
+  @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Notifications'), actions: [TextButton(onPressed: () async { await ref.read(memberApiProvider).markAllNotificationsRead(); await _refresh(); }, child: const Text('Mark all read'))]), body: FutureBuilder<List<Map<String, dynamic>>>(future: _future, builder: (context, snapshot) { if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator()); if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(snapshot.error.toString()), const SizedBox(height: 12), FilledButton(onPressed: () => context.push('/login'), child: const Text('Sign in'))]))); final items = snapshot.data ?? []; if (items.isEmpty) return const Center(child: Text('You are all caught up.')); return RefreshIndicator(onRefresh: _refresh, child: ListView.separated(padding: const EdgeInsets.all(16), itemCount: items.length, separatorBuilder: (_, __) => const SizedBox(height: 8), itemBuilder: (_, index) { final item = items[index]; final unread = item['read'] != true; return Card(child: ListTile(leading: Icon(unread ? Icons.notifications_active : Icons.notifications_none, color: unread ? const Color(0xffa78bfa) : Colors.white54), title: Text('${item['type'] ?? 'Update'}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('${item['content'] ?? ''}'), trailing: unread ? IconButton(icon: const Icon(Icons.done), tooltip: 'Mark as read', onPressed: () async { await ref.read(memberApiProvider).markNotificationRead('${item['_id']}'); await _refresh(); }) : null)); })); }));
+}

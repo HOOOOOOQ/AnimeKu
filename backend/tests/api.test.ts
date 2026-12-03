@@ -25,6 +25,11 @@ describe('API request handling without external services', () => {
     expect(response.status).toBe(400);
     expect(response.body.error).toBe('Invalid request');
   });
+  it('protects member and admin data from unauthenticated requests', async () => {
+    const [member, admin] = await Promise.all([request(app).get('/api/member/favorites'), request(app).get('/api/admin/dashboard')]);
+    expect(member.status).toBe(401);
+    expect(admin.status).toBe(401);
+  });
   it('returns a consistent JSON 404 for unknown routes', async () => {
     const response = await request(app).get('/does-not-exist');
     expect(response.status).toBe(404);

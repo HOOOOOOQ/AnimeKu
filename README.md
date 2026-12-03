@@ -1,63 +1,59 @@
 # Animeku
 
-Animeku is a Flutter/Dart 3 client with a TypeScript/Express/MongoDB API. The current implementation establishes working catalog browsing, detail/episode navigation, stream-format-aware playback fallback, Google token verification, rotating sessions, personal favorites/history, XP awards with idempotency, a Socket.IO global chat, and server-enforced moderation/admin endpoints.
+Animeku is a Flutter/Dart 3 client with a TypeScript/Express/MongoDB API. The repository contains catalog discovery and playback fallback, Google token verification, rotating sessions, member libraries/profiles/XP, chat, notifications, moderation, and admin tooling. This is an implementation in progress, not a production-readiness claim.
 
-> **Implementation status:** This repository started as an empty README. It now contains an executable backend and a Flutter client, but this is not a claim that every feature in the supplied master prompt is complete. No Flutter SDK is installed in the current workspace, so Android/Web builds and Flutter analyzer/tests could not be run here. MongoDB, Google OAuth, the NexaDev source, sockets, and hosting also require user-owned production credentials and were not integration-tested. The current chat UI covers global text chat; private-chat UI, attachments, typing/read receipts, notifications, user blocking, a full profile editor, onboarding, complete admin dashboard UI, and production release signing remain out of scope for this increment. See [implementation notes](docs/IMPLEMENTATION.md).
+> **Validation boundary:** Backend build/lint/tests/audit have been run on the modified tree. Flutter/Dart are not installed in this workspace, so Flutter dependency resolution, analysis, tests, APK/AAB/Web builds remain unverified. MongoDB, Google OAuth, NexaDev, production Socket.IO, and hosted deployment also need real credentials/services and have not been integration-tested. See [implementation status](docs/IMPLEMENTATION.md) and [deployment guide](docs/DEPLOYMENT.md).
 
 ## Repository layout
 
-- `apps/flutter_app/` — Flutter Material 3 client, responsive home/catalog/search/details/player/schedule views, Google sign-in, favorites/history, and global chat.
-- `backend/` — Express REST API, MongoDB models, Google ID-token verification, access/refresh sessions, Socket.IO, XP and admin moderation.
-- `.github/workflows/` — Android APK/AAB CI, GitHub Pages deployment, backend CI.
-- `.env.example` — placeholders only; never put real credentials in this repository.
+- `apps/flutter_app/` — Flutter client: responsive home/catalog/search/details/schedule/player, Google sign-in, favorites/history, profile, community, notifications and admin screens.
+- `backend/` — Express API, Mongoose models, authentication/session rotation, Socket.IO, XP, community and admin routes.
+- `.github/workflows/` — backend CI, Android APK/AAB artifacts, and GitHub Pages build/deployment.
+- `.env.example` — configuration placeholders only. Never commit real credentials.
 
 ## Local development
 
 ### Backend
 
-Requirements: Node.js 22+, npm, and a MongoDB database. From `backend/`:
+Requirements: Node.js 22+, npm and MongoDB. From `backend/`:
 
 ```sh
 npm ci
 cp ../.env.example .env
-# Edit .env locally with real development values. Do not commit it.
+# Fill in local development values; do not commit .env.
 npm run dev
 ```
 
-The API validates required environment configuration at startup. Health check: `GET /health`. API routes are listed in [Backend and deployment guide](docs/DEPLOYMENT.md).
+The API reports status at `GET /health`. See [API and hosting details](docs/DEPLOYMENT.md).
 
-### Flutter client
+### Flutter app
 
-Requirements: Flutter stable (Dart 3), Android Studio/SDK for Android, and a deployed or local API origin.
+Requirements: Flutter stable (Dart 3), Android SDK/Studio for Android, and a deployed or local API origin.
 
 ```sh
 cd apps/flutter_app
-flutter create --platforms=android,web --org id.my --project-name animeku /tmp/animeku-runner
-cp -R /tmp/animeku-runner/android .
-cp -R /tmp/animeku-runner/web .
-# Set minSdk to 26 in android/app/build.gradle(.kts), then:
 flutter pub get
+flutter analyze
+flutter test
 flutter run --dart-define=API_BASE_URL=https://YOUR_API_HOST/api --dart-define=GOOGLE_WEB_CLIENT_ID=YOUR_PUBLIC_GOOGLE_WEB_CLIENT_ID
 ```
 
-Use the real HTTPS backend origin for browser builds; the client does not call browser `localhost`. The workflow platform bootstrap is automated. Google web client IDs are public identifiers, not client secrets. Configure OAuth authorized origins/package signing fingerprints in Google Cloud Console.
+`API_BASE_URL` should be an HTTPS backend origin in browser builds; browser-facing code must not call sandbox/local `localhost`. Public Google client IDs are not secrets. The CI workflow bootstraps platform scaffolding for Android and Web builds when needed.
 
 ## Deployment
 
-Read [deployment, database, OAuth, secrets, and API setup](docs/DEPLOYMENT.md) before enabling workflows. Set the repository **Actions variable** `BACKEND_URL` to the public HTTPS origin only (for example `https://animeku-api.example.com`) and `GOOGLE_WEB_CLIENT_ID` to the public web OAuth client ID. These are compiled into clients and must not be secrets. Backend credentials belong only in the backend host environment.
+Set repository **Actions variables** `BACKEND_URL` (public HTTPS API origin) and `GOOGLE_WEB_CLIENT_ID` (public OAuth client ID). Configure MongoDB, JWT secrets, OAuth audience and CORS only in the backend host environment. Enable GitHub Pages with **GitHub Actions** as source. Android build outputs are temporary Actions artifacts; no signing credentials are committed or supplied. Refer to [deployment guide](docs/DEPLOYMENT.md) for setup, OAuth, admin bootstrap, artifacts, and operational boundaries.
 
-GitHub Pages should be enabled with **GitHub Actions** as the source. Web deployment runs on `main`; Android artifacts are built by the Android workflow and retained as Actions artifacts. There is no APK/AAB checked into Git and no release signing key supplied.
+## Backend verification
 
-## Current quality checks
-
-Verified in this workspace:
+Run from `backend/`:
 
 ```sh
-cd backend
+npm ci
 npm run build
 npm run lint
 npm test
 npm audit --audit-level=moderate
 ```
 
-The backend checks passed with 7 level-title unit tests and zero npm audit findings at the time of implementation. Flutter checks are configured in Actions but were not run locally because Flutter/Dart are unavailable here. No production MongoDB/OAuth/upstream API integration has been asserted.
+The current backend test suite includes API request validation, title/reward logic, and session-token behavior. Passing backend checks do not validate Flutter builds or live integrations.
