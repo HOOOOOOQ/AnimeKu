@@ -1,0 +1,27 @@
+# Secrets and local runtime state
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Flutter/Dart
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# Node
+node_modules/
+backend/dist/
+coverage/
+
+# IDE
+.idea/
+.vscode/
