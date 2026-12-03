@@ -79,9 +79,11 @@ Repository Actions variables:
 
 Backend credentials belong only in the backend provider secret store. Do not add MongoDB/JWT/bootstrap credentials to Flutter build args. `.env.example` contains placeholders, not working secrets.
 
-Enable GitHub Pages with **GitHub Actions** as source. The Web workflow installs Flutter, runs analysis/tests, builds with the repository base href, and uploads the output. Pushes to `main` are eligible for deployment; pull requests and arena branches run the build but do not deploy. `CORS_ALLOWED_ORIGINS` must include the real GitHub Pages/custom-domain origin. Configure Google authorized origins for the same URL.
+Enable GitHub Pages with **GitHub Actions** as source. The Web workflow installs Flutter, runs analysis/tests, builds with `/<repository-name>/` as the base href, checks for `build/web/index.html`, and uploads both the Pages artifact and a downloadable `animeku-flutter-web` artifact. Pushes to `main`, arena branches, pull requests, and manual dispatch build the web app; only a main-branch run with both public `BACKEND_URL` and `GOOGLE_WEB_CLIENT_ID` Actions variables configured deploys. These values are public client configuration—not secrets—and no backend credential is passed into the bundle. `CORS_ALLOWED_ORIGINS` must include the real GitHub Pages/custom-domain origin. Configure Google authorized origins for the same URL.
 
-The Android workflow runs Flutter checks and builds debug APK, release APK, and AAB artifacts on supported triggers. Download APK/AAB from the workflow run's Actions artifacts (retention is configured in the workflow). These outputs are not signed with repository-managed keys or published to Play Store. Set up protected signing and a separate release process before distribution.
+The Android workflow triggers on pushes to `main` and `arena/**`, pull requests, and `workflow_dispatch`. It runs Flutter dependency resolution, analysis, tests, debug APK, release APK, and AAB builds. Release APK/AAB files are explicitly checked for nonzero size and uploaded as separate Actions artifacts for 14 days. Download them from the workflow run's **Artifacts** section.
+
+No project-owned Android release keystore/signing configuration is present in this repository. CI uses the generated Flutter Android runner's default release signing configuration; the resulting APK is not signed with your private release key and the AAB is not ready for Play Store publication. Do not upload a signing key to the repository. Configure a protected signing process with GitHub secrets only when the authorized keystore is available.
 
 ## 7. Security and operations
 

@@ -42,7 +42,7 @@ flutter run --dart-define=API_BASE_URL=https://YOUR_API_HOST/api --dart-define=G
 
 ## Deployment
 
-Set repository **Actions variables** `BACKEND_URL` (public HTTPS API origin) and `GOOGLE_WEB_CLIENT_ID` (public OAuth client ID). Configure MongoDB, JWT secrets, OAuth audience and CORS only in the backend host environment. Enable GitHub Pages with **GitHub Actions** as source. Android build outputs are temporary Actions artifacts; no signing credentials are committed or supplied. Refer to [deployment guide](docs/DEPLOYMENT.md) for setup, OAuth, admin bootstrap, artifacts, and operational boundaries.
+Set repository **Actions variables** `BACKEND_URL` (public HTTPS API origin) and `GOOGLE_WEB_CLIENT_ID` (public OAuth client ID) for a configured deployment; they are optional for CI builds. Configure MongoDB, JWT secrets, OAuth audience and CORS only in the backend host environment. Enable GitHub Pages with **GitHub Actions** as source. Android workflows build release APK and AAB and check that both output files exist before artifact upload; Web builds are also retained as Actions artifacts. No project-owned release signing key is present, so Android outputs are not signed with a private Play Store key. Refer to [deployment guide](docs/DEPLOYMENT.md) for setup, OAuth, admin bootstrap, artifacts, signing boundary, and operational limits.
 
 ## Backend verification
 

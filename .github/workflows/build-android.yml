@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
+    name: Analyze, test, and build Android release artifacts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,22 +20,21 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate Android and web platform runners
+      - name: Generate Android platform runner
         working-directory: apps/flutter_app
         run: |
-          mkdir -p "$RUNNER_TEMP/animeku-runner"
-          flutter create --platforms=android,web --org id.my --project-name animeku "$RUNNER_TEMP/animeku-runner"
-          cp -R "$RUNNER_TEMP/animeku-runner/android" .
-          cp -R "$RUNNER_TEMP/animeku-runner/web" .
-          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
-      - name: Validate public client configuration
-        env:
-          BACKEND_URL: ${{ vars.BACKEND_URL }}
-          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
-        run: |
-          test -n "$BACKEND_URL" || (echo 'Configure the repository Actions variable BACKEND_URL (public HTTPS API origin).' && exit 1)
-          test -n "$GOOGLE_WEB_CLIENT_ID" || (echo 'Configure the public GOOGLE_WEB_CLIENT_ID Actions variable.' && exit 1)
-      - name: Install dependencies
+          mkdir -p "$RUNNER_TEMP/animeku-android"
+          flutter create --platforms=android --org id.my --project-name animeku "$RUNNER_TEMP/animeku-android"
+          cp -R "$RUNNER_TEMP/animeku-android/android" .
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 26/' android/app/build.gradle
+          else
+            echo 'Could not find generated Android app Gradle file.' >&2
+            exit 1
+          fi
+      - name: Install Flutter dependencies
         working-directory: apps/flutter_app
         run: flutter pub get
       - name: Analyze
@@ -46,6 +46,9 @@ jobs:
       - name: Build debug APK
         working-directory: apps/flutter_app
         run: flutter build apk --debug
+      - name: Verify debug APK
+        working-directory: apps/flutter_app
+        run: test -s build/app/outputs/flutter-apk/app-debug.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -58,18 +61,36 @@ jobs:
         env:
           BACKEND_URL: ${{ vars.BACKEND_URL }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
-        run: flutter build apk --release --dart-define=API_BASE_URL="$BACKEND_URL/api" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
-      - name: Build release App Bundle
+        run: |
+          API_BASE_URL="${BACKEND_URL%/}/api"
+          if [ "$API_BASE_URL" = "/api" ]; then API_BASE_URL="/api"; fi
+          flutter build apk --release --dart-define="API_BASE_URL=$API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
+      - name: Verify release APK
+        working-directory: apps/flutter_app
+        run: test -s build/app/outputs/flutter-apk/app-release.apk
+      - name: Build release Android App Bundle
         working-directory: apps/flutter_app
         env:
           BACKEND_URL: ${{ vars.BACKEND_URL }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
-        run: flutter build appbundle --release --dart-define=API_BASE_URL="$BACKEND_URL/api" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
-      - uses: actions/upload-artifact@v4
+        run: |
+          API_BASE_URL="${BACKEND_URL%/}/api"
+          if [ "$API_BASE_URL" = "/api" ]; then API_BASE_URL="/api"; fi
+          flutter build appbundle --release --dart-define="API_BASE_URL=$API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
+      - name: Verify release App Bundle
+        working-directory: apps/flutter_app
+        run: test -s build/app/outputs/bundle/release/app-release.aab
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
         with:
-          name: animeku-android-release
-          path: |
-            apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk
-            apps/flutter_app/build/app/outputs/bundle/release/app-release.aab
+          name: animeku-android-release-apk
+          path: apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload release App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: animeku-android-release-aab
+          path: apps/flutter_app/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14

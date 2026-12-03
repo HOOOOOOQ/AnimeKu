@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    name: Analyze, test, and build Flutter Web
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,14 +28,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/animeku-web"
           flutter create --platforms=web --org id.my --project-name animeku "$RUNNER_TEMP/animeku-web"
           cp -R "$RUNNER_TEMP/animeku-web/web" .
-      - name: Validate public client configuration
-        env:
-          BACKEND_URL: ${{ vars.BACKEND_URL }}
-          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
-        run: |
-          test -n "$BACKEND_URL" || (echo 'Configure the repository Actions variable BACKEND_URL (public HTTPS API origin).' && exit 1)
-          test -n "$GOOGLE_WEB_CLIENT_ID" || (echo 'Configure the public GOOGLE_WEB_CLIENT_ID Actions variable.' && exit 1)
-      - name: Install dependencies
+      - name: Install Flutter dependencies
         working-directory: apps/flutter_app
         run: flutter pub get
       - name: Analyze
@@ -50,13 +44,23 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           REPOSITORY_NAME: ${{ github.event.repository.name }}
         run: |
-          flutter build web --release --base-href "/${REPOSITORY_NAME}/" --dart-define=API_BASE_URL="$BACKEND_URL/api" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          API_BASE_URL="${BACKEND_URL%/}/api"
+          if [ "$API_BASE_URL" = "/api" ]; then API_BASE_URL="/api"; fi
+          flutter build web --release --base-href "/${REPOSITORY_NAME}/" --dart-define="API_BASE_URL=$API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
+          test -s build/web/index.html
           cp build/web/index.html build/web/404.html
+      - name: Upload Flutter Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: animeku-flutter-web
+          path: apps/flutter_app/build/web/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/flutter_app/build/web
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BACKEND_URL != '' && vars.GOOGLE_WEB_CLIENT_ID != ''
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
