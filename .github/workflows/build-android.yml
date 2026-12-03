@@ -1,0 +1,65 @@
+name: Build Android
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android and web platform runners
+        working-directory: apps/flutter_app
+        run: |
+          mkdir -p "$RUNNER_TEMP/animeku-runner"
+          flutter create --platforms=android,web --org id.my --project-name animeku "$RUNNER_TEMP/animeku-runner"
+          cp -R "$RUNNER_TEMP/animeku-runner/android" .
+          cp -R "$RUNNER_TEMP/animeku-runner/web" .
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 26/' android/app/build.gradle.kts
+      - name: Validate public client configuration
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          test -n "$BACKEND_URL" || (echo 'Configure the repository Actions variable BACKEND_URL (public HTTPS API origin).' && exit 1)
+          test -n "$GOOGLE_WEB_CLIENT_ID" || (echo 'Configure the public GOOGLE_WEB_CLIENT_ID Actions variable.' && exit 1)
+      - name: Install dependencies
+        working-directory: apps/flutter_app
+        run: flutter pub get
+      - name: Analyze
+        working-directory: apps/flutter_app
+        run: flutter analyze
+      - name: Test
+        working-directory: apps/flutter_app
+        run: flutter test
+      - name: Build release APK
+        working-directory: apps/flutter_app
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: flutter build apk --release --dart-define=API_BASE_URL="$BACKEND_URL/api" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+      - name: Build release App Bundle
+        working-directory: apps/flutter_app
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: flutter build appbundle --release --dart-define=API_BASE_URL="$BACKEND_URL/api" --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animeku-android-release
+          path: |
+            apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk
+            apps/flutter_app/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,11 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/animeku_app.dart';
+
+class AuthPage extends ConsumerStatefulWidget { const AuthPage({super.key}); @override ConsumerState<AuthPage> createState() => _AuthPageState(); }
+class _AuthPageState extends ConsumerState<AuthPage> {
+  bool _busy = false; String? _error;
+  Future<void> _login() async { setState(() { _busy = true; _error = null; }); try { await ref.read(authServiceProvider).signInWithGoogle(); if (mounted) context.go('/community'); } catch (error) { if (mounted) setState(() => _error = error.toString()); } finally { if (mounted) setState(() => _busy = false); } }
+  @override Widget build(BuildContext context) => Scaffold(body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Container(width: 62, height: 62, decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: const LinearGradient(colors: [Color(0xffa855f7), Color(0xff4f46e5)])), child: const Icon(Icons.bolt_rounded, size: 34)), const SizedBox(height: 24), const Text('Welcome to Animeku', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)), const SizedBox(height: 8), const Text('Sign in to join the community and keep your watch activity synced.', style: TextStyle(color: Colors.white60, height: 1.5)), const SizedBox(height: 24), if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(_error!, style: const TextStyle(color: Color(0xffff8a8a)))), FilledButton.icon(onPressed: _busy ? null : _login, icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login_rounded), label: Text(_busy ? 'Signing in…' : 'Continue with Google'), style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15))), const SizedBox(height: 14), const Text('Your Google ID token is verified by Animeku’s backend. No Google client secret is shipped in the app.', style: TextStyle(color: Colors.white38, fontSize: 12, height: 1.4)), TextButton(onPressed: () => context.go('/'), child: const Text('Continue browsing'))])))));
+}
