@@ -44,7 +44,10 @@ class ApiConfig {
   static bool isLocalDevelopmentHost(String host) =>
       host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2';
 
-  static Uri backendUri(String path) {
+  static Uri backendUri(
+    String path, {
+    Map<String, Object?> queryParameters = const {},
+  }) {
     final base = backendBaseUri;
     if (base == null) {
       throw StateError(
@@ -53,7 +56,11 @@ class ApiConfig {
       );
     }
     final relativePath = path.startsWith('/') ? path.substring(1) : path;
-    return base.resolve(relativePath);
+    final uri = base.resolve(relativePath);
+    if (queryParameters.isEmpty) return uri;
+    return uri.replace(
+      queryParameters: queryParameters.map((key, value) => MapEntry(key, '$value')),
+    );
   }
 
   static Uri get backendSocketOrigin {

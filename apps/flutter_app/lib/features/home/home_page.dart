@@ -306,6 +306,5 @@ class _MangaHeroPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _PosterPlaceholder extends StatelessWidget { const _PosterPlaceholder(); @override Widget build(BuildContext context) => const MangaPosterPlaceholder(icon: Icons.movie_outlined); }
 class _LoadingRow extends StatelessWidget { const _LoadingRow(); @override Widget build(BuildContext context) => const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xffa78bfa))); }
 class _ShelfError extends StatelessWidget { const _ShelfError({required this.message}); final String message; @override Widget build(BuildContext context) => Center(child: Text('Could not load anime. Check API configuration and try again.\n${message.length > 90 ? message.substring(0, 90) : message}', style: const TextStyle(color: Color(0xffaaa8bb), fontSize: 12))); }
