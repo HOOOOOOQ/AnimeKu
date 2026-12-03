@@ -75,7 +75,17 @@ jobs:
         run: |
           API_BASE_URL="${BACKEND_URL%/}/api"
           if [ "$API_BASE_URL" = "/api" ]; then API_BASE_URL="/api"; fi
-          flutter build apk --release --dart-define="API_BASE_URL=$API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
+          set +e
+          flutter build apk --release --dart-define="API_BASE_URL=$API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID" 2>&1 | tee "$RUNNER_TEMP/release-apk.log"
+          build_status=${PIPESTATUS[0]}
+          if [ "$build_status" -ne 0 ]; then
+            echo '### Release APK build output' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/release-apk.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do printf '::error title=Release APK build::%s\n' "$line"; done < "$RUNNER_TEMP/release-apk.log"
+            exit "$build_status"
+          fi
       - name: Verify release APK
         working-directory: apps/flutter_app
         run: test -s build/app/outputs/flutter-apk/app-release.apk
@@ -87,7 +97,17 @@ jobs:
         run: |
           API_BASE_URL="${BACKEND_URL%/}/api"
           if [ "$API_BASE_URL" = "/api" ]; then API_BASE_URL="/api"; fi
-          flutter build appbundle --release --dart-define="API_BASE_URL=$API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
+          set +e
+          flutter build appbundle --release --dart-define="API_BASE_URL=$API_BASE_URL" --dart-define="GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID" 2>&1 | tee "$RUNNER_TEMP/release-aab.log"
+          build_status=${PIPESTATUS[0]}
+          if [ "$build_status" -ne 0 ]; then
+            echo '### Release AAB build output' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/release-aab.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do printf '::error title=Release AAB build::%s\n' "$line"; done < "$RUNNER_TEMP/release-aab.log"
+            exit "$build_status"
+          fi
       - name: Verify release App Bundle
         working-directory: apps/flutter_app
         run: test -s build/app/outputs/bundle/release/app-release.aab
