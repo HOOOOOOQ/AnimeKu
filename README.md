@@ -28,7 +28,7 @@ The API reports status at `GET /health`. See [API and hosting details](docs/DEPL
 
 ### Flutter app
 
-Requirements: Flutter stable (Dart 3), Android SDK/Studio for Android, and a deployed or local API origin.
+Requirements: Flutter stable with Dart 3.13 or newer, Android SDK/Studio for Android, and a deployed or local API origin.
 
 ```sh
 cd apps/flutter_app
