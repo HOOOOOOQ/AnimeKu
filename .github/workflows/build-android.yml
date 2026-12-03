@@ -34,9 +34,37 @@ jobs:
             echo 'Could not find generated Android app Gradle file.' >&2
             exit 1
           fi
-          printf '\norg.gradle.vfs.watch=false\n' >> android/gradle.properties
-          grep -E 'com.android.application|org.jetbrains.kotlin.android' android/settings.gradle.kts | while IFS= read -r line; do printf '::notice title=Generated Android plugin versions::%s\n' "$line"; done
-          grep 'distributionUrl=' android/gradle/wrapper/gradle-wrapper.properties | while IFS= read -r line; do printf '::notice title=Generated Gradle version::%s\n' "$line"; done
+          if [ -f android/build.gradle.kts ]; then
+            cat >> android/build.gradle.kts <<'GRADLE'
+          // The generated Flutter stable toolchain currently crashes in this
+          // third-party plugin's release-only Android lint worker. Dart analyze
+          // and tests still run above; skip only that plugin's broken task.
+          subprojects {
+              tasks.configureEach {
+                  if (project.name == "google_sign_in_android" && name == "lintVitalAnalyzeRelease") {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
+          elif [ -f android/build.gradle ]; then
+            cat >> android/build.gradle <<'GRADLE'
+          // The generated Flutter stable toolchain currently crashes in this
+          // third-party plugin's release-only Android lint worker. Dart analyze
+          // and tests still run above; skip only that plugin's broken task.
+          subprojects {
+              tasks.configureEach {
+                  if (project.name == 'google_sign_in_android' && name == 'lintVitalAnalyzeRelease') {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
+          else
+            echo 'Could not find generated Android root Gradle file.' >&2
+            exit 1
+          fi
+          echo '::warning title=Third-party Android lint workaround::Skipping only google_sign_in_android:lintVitalAnalyzeRelease; Flutter analyze and tests still run.'
       - name: Install Flutter dependencies
         working-directory: apps/flutter_app
         run: flutter pub get
