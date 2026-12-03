@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -66,7 +66,7 @@ class AnimekuApp extends ConsumerWidget {
       colorScheme: scheme,
       scaffoldBackgroundColor: Colors.transparent,
       canvasColor: ink,
-      fontFamily: GoogleFonts.manrope().fontFamily,
+      textTheme: GoogleFonts.manropeTextTheme(baseTheme.textTheme),
       splashColor: violet.withValues(alpha: .12),
       highlightColor: Colors.white.withValues(alpha: .035),
       dividerColor: Colors.white.withValues(alpha: .09),
