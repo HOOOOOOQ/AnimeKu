@@ -8,6 +8,8 @@ import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/animeku_app.dart';
 import '../../models/anime.dart';
+import 'web_embed_view.dart';
+import 'comments_section.dart';
 
 class PlayerPage extends ConsumerStatefulWidget {
   const PlayerPage({super.key, required this.url, required this.animeUrl, required this.animeTitle, required this.image, required this.episodeTitle});
@@ -111,11 +113,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     _embedFailed = false;
     _embedLoading = true;
     if (kIsWeb) {
-      // webview_flutter has no supported web implementation in this app.
-      // Fail into the explicit external-source fallback instead of a blank
-      // platform-view rectangle in the browser.
+      // Flutter Web has no WebView plugin here; use the isolated HTML iframe
+      // implementation instead of a native WebView platform widget.
       _embedLoading = false;
-      _embedFailed = true;
       return;
     }
     _embed = WebViewController()
@@ -184,6 +184,8 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
         player = _videoSurface();
       } else if (_videoLoading || _embedLoading) {
         player = const Center(child: CircularProgressIndicator());
+      } else if (kIsWeb && _embedUrl != null) {
+        player = buildWebEmbedView(_embedUrl!);
       } else if (_embed != null) {
         player = WebViewWidget(controller: _embed!);
       } else {
@@ -192,7 +194,17 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
       return ListView(padding: EdgeInsets.all(wide ? 24 : 14), children: [
         if (displayTitle.isNotEmpty && !_fullscreen) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(displayTitle, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
         Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180), child: Column(children: [AspectRatio(aspectRatio: 16 / 9, child: ClipRRect(borderRadius: BorderRadius.circular(16), child: player)), const SizedBox(height: 8), Row(children: [if (_video != null) ValueListenableBuilder<VideoPlayerValue>(valueListenable: _video!, builder: (context, value, _) => IconButton.filled(onPressed: () => value.isPlaying ? _video!.pause() : _video!.play(), icon: Icon(value.isPlaying ? Icons.pause : Icons.play_arrow))), if (_video != null) Expanded(child: VideoProgressIndicator(_video!, allowScrubbing: true, padding: const EdgeInsets.symmetric(vertical: 12), colors: const VideoProgressColors(playedColor: Color(0xffa855f7)))), const Spacer(), IconButton(tooltip: _fullscreen ? 'Exit full screen' : 'Full screen', onPressed: _toggleFullscreen, icon: Icon(_fullscreen ? Icons.fullscreen_exit : Icons.fullscreen)), if (_videoFailed) IconButton(tooltip: 'Retry stream', onPressed: () => _retryDirect(streamUrl), icon: const Icon(Icons.refresh))])]))) ,
-        if (!_fullscreen) ...[const SizedBox(height: 14), Text(widget.animeTitle, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 6), const Text('Stream playback depends on the format and source host. Animeku does not download content or bypass DRM.', style: TextStyle(color: Colors.white54, fontSize: 12)), if (stream.alternativeLinks.isNotEmpty) ...[const SizedBox(height: 18), const Text('Alternative sources', style: TextStyle(fontWeight: FontWeight.bold)), ...stream.alternativeLinks.asMap().entries.map((entry) => ListTile(title: Text('Alternative source ${entry.key + 1}'), trailing: const Icon(Icons.open_in_new), onTap: () => _open(entry.value)))]]
+        if (kIsWeb && _embedUrl != null && !_fullscreen)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => _open(_embedUrl!),
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Open source separately'),
+            ),
+          ),
+        if (!_fullscreen) ...[const SizedBox(height: 14), Text(widget.animeTitle, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 6), const Text('Stream playback depends on the format and source host. Animeku does not download content or bypass DRM.', style: TextStyle(color: Colors.white54, fontSize: 12)), if (stream.alternativeLinks.isNotEmpty) ...[const SizedBox(height: 18), const Text('Alternative sources', style: TextStyle(fontWeight: FontWeight.bold)), ...stream.alternativeLinks.asMap().entries.map((entry) => ListTile(title: Text('Alternative source ${entry.key + 1}'), trailing: const Icon(Icons.open_in_new), onTap: () => _open(entry.value)))]],
+        if (!_fullscreen) EpisodeComments(animeUrl: widget.animeUrl, episodeUrl: widget.url),
       ]);
     });
   }));

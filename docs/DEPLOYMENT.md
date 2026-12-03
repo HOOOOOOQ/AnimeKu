@@ -62,6 +62,7 @@ Keep `.env` out of Git. Use HTTPS, configure `/health`, alerts, and secret stora
 - `GET /health`
 - `POST /api/auth/google`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/anime` with one supported query: `search`, `details`, `stream`, `ongoing`, `completed`, `popular`, or `schedule`
+- `GET /api/comments?episodeUrl=<HTTPS episode URL>` to list episode comments; authenticated `POST /api/comments` to add one and `DELETE /api/comments/:id` to remove your own (or admin) comment
 - Authenticated `/api/member/` endpoints for profile, profile update, favorites, history/watch progress, XP history, conversations, recommendations, and member search
 - Authenticated `/api/community/` endpoints for messages, conversations, reports, blocks, and notifications
 - Admin-only `/api/admin/` dashboard, user management, report moderation, message moderation, and audit logs

@@ -10,6 +10,7 @@ import { ZodError } from 'zod';
 import { env, allowedOrigins } from './config/env';
 import { authRouter } from './routes/auth';
 import { animeRouter } from './routes/anime';
+import { commentsRouter } from './routes/comments';
 import { memberRouter } from './routes/member';
 import { adminRouter, communityRouter } from './routes/community';
 import { configureSockets } from './sockets';
@@ -23,6 +24,7 @@ app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draf
 app.get('/health', (_req, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({ status: mongoose.connection.readyState === 1 ? 'ok' : 'degraded', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected', timestamp: new Date().toISOString() }));
 app.use('/api/auth', authRouter);
 app.use('/api/anime', animeRouter);
+app.use('/api/comments', commentsRouter);
 app.use('/api/member', memberRouter);
 app.use('/api/community', communityRouter);
 app.use('/api/admin', adminRouter);
