@@ -83,7 +83,7 @@ Enable GitHub Pages with **GitHub Actions** as source. The Web workflow installs
 
 The Android workflow triggers on pushes to `main` and `arena/**`, pull requests, and `workflow_dispatch`. It runs Flutter dependency resolution, analysis, tests, debug APK, release APK, and AAB builds. Release APK/AAB files are explicitly checked for nonzero size and uploaded as separate Actions artifacts for 14 days. Download them from the workflow run's **Artifacts** section.
 
-No project-owned Android release keystore/signing configuration is present in this repository. CI uses the generated Flutter Android runner's default release signing configuration; the resulting APK is not signed with your private release key and the AAB is not ready for Play Store publication. Do not upload a signing key to the repository. Configure a protected signing process with GitHub secrets only when the authorized keystore is available.
+No project-owned Android release keystore/signing configuration is present in this repository. CI uses the generated Flutter Android runner's default release signing configuration; the resulting APK is not signed with your private release key and the AAB is not ready for Play Store publication. The CI runner also skips release-only `lintVitalAnalyzeRelease` tasks for dependency library subprojects because the current generated Gradle/Android Lint toolchain crashes in those third-party workers; app-level lint, Flutter analyze, and Flutter tests still run. This narrow build workaround does not replace a clean Android lint run before production release. Do not upload a signing key to the repository. Configure a protected signing process with GitHub secrets only when the authorized keystore is available.
 
 ## 7. Security and operations
 
