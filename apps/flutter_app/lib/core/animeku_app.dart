@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -19,6 +19,7 @@ import '../features/home/onboarding_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/profile/notifications_page.dart';
 import '../features/admin/admin_page.dart';
+import 'liquid_glass.dart';
 
 final animeApiProvider = Provider<AnimeApi>((ref) => AnimeApi());
 final authServiceProvider = Provider<AuthService>((ref) => AuthService());
@@ -47,7 +48,115 @@ class AnimekuApp extends ConsumerWidget {
   const AnimekuApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xffa855f7), brightness: Brightness.dark, surface: const Color(0xff10111a));
-    return MaterialApp.router(title: 'Animeku', debugShowCheckedModeBanner: false, theme: ThemeData(colorScheme: scheme, scaffoldBackgroundColor: const Color(0xff080910), fontFamily: GoogleFonts.manrope().fontFamily, useMaterial3: true, cardTheme: CardThemeData(color: const Color(0xff11121c), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))), appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent)), routerConfig: ref.watch(routerProvider));
+    const ink = Color(0xff0c0a16);
+    const violet = Color(0xffa855f7);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: violet,
+      brightness: Brightness.dark,
+      surface: const Color(0xff171326),
+    ).copyWith(
+      primary: const Color(0xffc084fc),
+      secondary: const Color(0xffff6db6),
+      tertiary: const Color(0xff50d9ed),
+      surface: const Color(0xff171326),
+      onSurface: const Color(0xfff8f4ff),
+    );
+    final baseTheme = ThemeData.dark(useMaterial3: true);
+    final theme = baseTheme.copyWith(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: ink,
+      fontFamily: GoogleFonts.manrope().fontFamily,
+      splashColor: violet.withValues(alpha: .12),
+      highlightColor: Colors.white.withValues(alpha: .035),
+      dividerColor: Colors.white.withValues(alpha: .09),
+      cardTheme: CardThemeData(
+        color: const Color(0xc9181426),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Colors.white.withValues(alpha: .10)),
+        ),
+        margin: const EdgeInsets.symmetric(vertical: 6),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: Color(0xfff8f4ff),
+        centerTitle: false,
+        elevation: 0,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xe6121020),
+        indicatorColor: violet.withValues(alpha: .23),
+        elevation: 0,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+              color: states.contains(WidgetState.selected)
+                  ? const Color(0xffe7c9ff)
+                  : const Color(0xffaaa4bb),
+              fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 11,
+            )),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: Colors.transparent,
+        indicatorColor: violet.withValues(alpha: .22),
+        selectedIconTheme: const IconThemeData(color: Color(0xffe7c9ff)),
+        unselectedIconTheme: const IconThemeData(color: Color(0xffaaa4bb)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0x99171326),
+        labelStyle: const TextStyle(color: Color(0xffc3b9d3)),
+        hintStyle: const TextStyle(color: Color(0xff888196)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: .13)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: .12)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xffc084fc), width: 1.5),
+        ),
+      ),
+      chipTheme: baseTheme.chipTheme.copyWith(
+        backgroundColor: const Color(0xc91d172c),
+        side: BorderSide(color: Colors.white.withValues(alpha: .12)),
+        labelStyle: const TextStyle(color: Color(0xffeadcff)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: const Color(0xff171326),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Color(0xf2121020),
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: Color(0xffe7c9ff),
+        selectionColor: Color(0x668b5cf6),
+        selectionHandleColor: Color(0xffc084fc),
+      ),
+    );
+    return MaterialApp.router(
+      title: 'Animeku',
+      debugShowCheckedModeBanner: false,
+      theme: theme,
+      routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          const MangaAtmosphere(),
+          if (child != null) child,
+        ],
+      ),
+    );
   }
 }
