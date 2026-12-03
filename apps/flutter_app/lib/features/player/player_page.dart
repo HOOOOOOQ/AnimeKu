@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,6 +110,14 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     _embedUrl = raw;
     _embedFailed = false;
     _embedLoading = true;
+    if (kIsWeb) {
+      // webview_flutter has no supported web implementation in this app.
+      // Fail into the explicit external-source fallback instead of a blank
+      // platform-view rectangle in the browser.
+      _embedLoading = false;
+      _embedFailed = true;
+      return;
+    }
     _embed = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
@@ -195,7 +204,9 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
     final message = _videoFailed
         ? 'This video could not be played by the native player.'
         : embedFailed
-            ? 'The embedded source did not load. Try again or open it in your browser.'
+            ? kIsWeb
+                ? 'This embed cannot be displayed inside the web app. Open the source in a new tab to continue.'
+                : 'The embedded source did not load. Try again or open it in your browser.'
             : stream.isEmpty
                 ? 'The catalog did not return a stream URL for this episode.'
                 : classifyAnimeStream(stream) == AnimeStreamSourceType.unsupported
@@ -218,7 +229,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> {
                   children: [
                     if (_directVideo(stream))
                       TextButton.icon(onPressed: () => _retryDirect(stream), icon: const Icon(Icons.refresh), label: const Text('Retry player')),
-                    if (embedFailed && _embedUrl != null)
+                    if (embedFailed && _embedUrl != null && !kIsWeb)
                       TextButton.icon(
                         onPressed: () {
                           setState(() { _embedUrl = null; _embed = null; _embedFailed = false; _embedLoading = true; });
