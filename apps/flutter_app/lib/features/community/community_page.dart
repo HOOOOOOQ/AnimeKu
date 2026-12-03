@@ -86,7 +86,7 @@ class _CommunityDirectory extends ConsumerStatefulWidget { const _CommunityDirec
 class _CommunityDirectoryState extends ConsumerState<_CommunityDirectory> {
   final _search = TextEditingController(); Timer? _timer; String _query = '', _myId = ''; Future<List<Map<String, dynamic>>>? _membersFuture; Future<List<Map<String, dynamic>>>? _chatsFuture;
   @override void initState() { super.initState(); _chatsFuture = _loadConversations(); _membersFuture = ref.read(memberApiProvider).members(''); }
-  Future<List<Map<String, dynamic>>> _loadConversations() async { try { final profile = await ref.read(memberApiProvider).profile(); _myId = '${profile['_id'] ?? ''}'; return ref.read(memberApiProvider).conversations(); } catch (error) { debugPrint('Could not load chat directory: $error'); rethrow; } }
+  Future<List<Map<String, dynamic>>> _loadConversations() async { try { final profile = await ref.read(memberApiProvider).profile(); _myId = '${profile['_id'] ?? ''}'; return await ref.read(memberApiProvider).conversations(); } catch (error) { debugPrint('Could not load chat directory: $error'); rethrow; } }
   @override void dispose() { _search.dispose(); _timer?.cancel(); super.dispose(); }
   @override
   Widget build(BuildContext context) {

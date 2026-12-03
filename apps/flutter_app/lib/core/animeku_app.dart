@@ -48,6 +48,6 @@ class AnimekuApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = ColorScheme.fromSeed(seedColor: const Color(0xffa855f7), brightness: Brightness.dark, surface: const Color(0xff10111a));
-    return MaterialApp.router(title: 'Animeku', debugShowCheckedModeBanner: false, theme: ThemeData(colorScheme: scheme, scaffoldBackgroundColor: const Color(0xff080910), textTheme: GoogleFonts.manropeTextTheme(ThemeData.dark().textTheme), useMaterial3: true, cardTheme: CardThemeData(color: const Color(0xff11121c), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))), appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent)), routerConfig: ref.watch(routerProvider));
+    return MaterialApp.router(title: 'Animeku', debugShowCheckedModeBanner: false, theme: ThemeData(colorScheme: scheme, scaffoldBackgroundColor: const Color(0xff080910), fontFamily: GoogleFonts.manrope().fontFamily, useMaterial3: true, cardTheme: CardThemeData(color: const Color(0xff11121c), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))), appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, surfaceTintColor: Colors.transparent)), routerConfig: ref.watch(routerProvider));
   }
 }
