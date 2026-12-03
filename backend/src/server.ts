@@ -40,6 +40,7 @@ async function start(): Promise<void> {
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 10_000 });
   const server = http.createServer(app);
   const io = new Server(server, { cors: { origin: allowedOrigins, credentials: true }, maxHttpBufferSize: 1e6, transports: ['websocket', 'polling'] });
+  app.set('io', io);
   configureSockets(io);
   server.listen(env.PORT, '0.0.0.0', () => console.info(`Animeku API listening on port ${env.PORT}`));
   const shutdown = async () => { await new Promise<void>((resolve) => io.close(() => resolve())); await mongoose.disconnect(); process.exit(0); };

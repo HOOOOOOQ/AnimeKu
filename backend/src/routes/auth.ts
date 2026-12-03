@@ -12,10 +12,10 @@ const googleSchema = z.object({ idToken: z.string().min(20) });
 const refreshSchema = z.object({ refreshToken: z.string().min(32) });
 const usernameFrom = (name: string, suffix: string) => `${name.normalize('NFKD').replace(/[^a-zA-Z0-9]/g, '').slice(0, 14) || 'animeku'}_${suffix.slice(-6)}`;
 
-async function issueSession(userId: string, role: string) {
+async function issueSession(userId: string, role: string, sessionId = newRefreshToken()) {
   const refreshToken = newRefreshToken();
-  await RefreshSession.create({ userId, tokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) });
-  return { accessToken: accessToken(userId, role), refreshToken, expiresIn: 900 };
+  await RefreshSession.create({ userId, sessionId, tokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) });
+  return { accessToken: accessToken(userId, role, sessionId), refreshToken, expiresIn: 900 };
 }
 authRouter.post('/google', async (req, res, next) => {
   try {
@@ -41,11 +41,24 @@ authRouter.post('/refresh', async (req, res, next) => {
     if (!session) { res.status(401).json({ error: 'Refresh token expired or already used' }); return; }
     const user = await User.findById(session.userId);
     if (!user || user.bannedAt) { res.status(401).json({ error: 'Session is not valid' }); return; }
-    res.json({ ...await issueSession(user.id, user.role), user: { id: user.id, email: user.email, username: user.username, displayName: user.displayName, avatar: user.avatar } });
+    // Legacy refresh records created before session identifiers were added get a new session id on rotation.
+    const sessionId = typeof session.sessionId === 'string' && session.sessionId ? session.sessionId : newRefreshToken();
+    res.json({ ...await issueSession(user.id, user.role, sessionId), user: { id: user.id, email: user.email, username: user.username, displayName: user.displayName, avatar: user.avatar } });
   } catch (error) { next(error); }
 });
 authRouter.post('/logout', async (req, res, next) => {
-  try { const parsed = refreshSchema.safeParse(req.body); if (parsed.success) await RefreshSession.deleteOne({ tokenHash: hashToken(parsed.data.refreshToken) }); res.status(204).end(); } catch (error) { next(error); }
+  try {
+    const parsed = refreshSchema.safeParse(req.body);
+    if (parsed.success) {
+      const session = await RefreshSession.findOneAndDelete({ tokenHash: hashToken(parsed.data.refreshToken) });
+      if (session) {
+        await RefreshSession.deleteMany({ sessionId: session.sessionId });
+        const io = req.app.get('io') as { in: (room: string) => { disconnectSockets: (close: boolean) => void } } | undefined;
+        io?.in(`session:${session.sessionId}`).disconnectSockets(true);
+      }
+    }
+    res.status(204).end();
+  } catch (error) { next(error); }
 });
 authRouter.get('/me', requireAuth, async (req, res, next) => {
   try { const user = await User.findById(req.auth!.userId).select('-googleId -__v'); res.json({ user }); } catch (error) { next(error); }
